@@ -1006,6 +1006,7 @@
   function importPlan(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { return { ok: false, msg: "That isn't valid JSON." }; }
+    if (data && data.merge) return mergePlan(data.merge);
     var c = data.content || data;
     if (!c || !c.banks || !c.supplication || !c.supplication.subjects) {
       return { ok: false, msg: "This doesn't look like a prayer-plan export." };
@@ -1026,6 +1027,30 @@
     saveState();
     todayKey = ensureToday(); viewKey = todayKey; session = null;
     return { ok: true, msg: "Imported — your plan was loaded." };
+  }
+  // Adds people and requests from a prayer set ({ merge: { subjects: [{ name, requests }] } })
+  // without touching anything else. Requests already on a person are skipped.
+  function mergePlan(m) {
+    var list = (m && m.subjects) || [];
+    if (!list.length) return { ok: false, msg: "This prayer set has no people in it." };
+    var added = 0;
+    list.forEach(function (s) {
+      var name = (s.name || "").trim(); if (!name) return;
+      if (!subjectByName(name)) addSubject(name);
+      var subj = subjectByName(name);
+      (s.requests || []).forEach(function (r) {
+        if (typeof r === "string" && r.trim() && subj.requests.indexOf(r) === -1) { subj.requests.push(r); added++; }
+      });
+      resetReqQueue(name);
+      // Put the person in today's plan now rather than waiting for tomorrow's draw.
+      var today = state.history[todayKey];
+      if (today && subj.requests.length && !today.supplication.some(function (x) { return x.name === name; })) {
+        var idx = draw(state.queues.supplication[name], subj.requests.length, 1)[0];
+        today.supplication.push({ name: name, request: subj.requests[idx] });
+      }
+    });
+    saveContent(); saveState();
+    return { ok: true, msg: "Added " + added + " request" + (added === 1 ? "" : "s") + " — the rest of your plan is unchanged." };
   }
   function exportText() { return JSON.stringify({ content: content, cards: cards.extras }, null, 1); }
 
@@ -1132,7 +1157,7 @@
         body.appendChild(row);
       });
     } else if (moreSub === "backup") {
-      body.appendChild(el("div", "sub-prose", "Copy this to back up your plan, or paste a backup and import it."));
+      body.appendChild(el("div", "sub-prose", "Copy this to back up your plan, or paste a backup (or a prayer set) and import it."));
       var ta = el("textarea", "backup-area"); ta.rows = 12; ta.value = exportText();
       ta.setAttribute("aria-label", "Backup text");
       body.appendChild(ta);
@@ -1148,7 +1173,10 @@
       var msg = el("div", "backup-msg");
       imp.addEventListener("click", function () {
         if (!ta.value.trim() || ta.value === exportText()) { msg.className = "backup-msg"; msg.textContent = "Paste a backup into the box above, then tap Import."; ta.focus(); ta.select(); return; }
-        if (typeof window.confirm === "function" && !window.confirm("Import this plan? It replaces your current Library, people, and prayer cards.")) return;
+        var isMerge = false; try { isMerge = !!JSON.parse(ta.value).merge; } catch (e) {}
+        var ask = isMerge ? "Add this prayer set to your People? Nothing else changes."
+          : "Import this plan? It replaces your current Library, people, and prayer cards.";
+        if (typeof window.confirm === "function" && !window.confirm(ask)) return;
         var r = importPlan(ta.value);
         msg.textContent = r.msg;
         msg.className = "backup-msg " + (r.ok ? "ok" : "err");

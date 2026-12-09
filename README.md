@@ -73,6 +73,12 @@ Everything saves on your device (and to your account when signed in).
 **More → Back up & restore** copies your whole plan as JSON, to move devices,
 keep a backup, or send to Claude to bake in.
 
+The same box also accepts a **prayer set**, which *adds* people and requests
+without replacing anything else:
+`{ "merge": { "subjects": [ { "name": "…", "requests": [ "…" ] } ] } }`.
+Requests already on that person are skipped, and the person joins today's plan
+right away. Line breaks in a request are kept when it's shown.
+
 Under the hood the content is seeded from `data.js` on first run, then becomes
 your editable copy in the browser (`localStorage`).
 

@@ -362,7 +362,7 @@ body {
 .s-counter { font-size: 13px; color: var(--mut); white-space: nowrap; }
 .s-title { font-size: 34px; font-weight: 500; line-height: 1.15; margin-top: 10px; }
 .s-prayfor { margin-top: 14px; }
-.s-req { font-family: var(--font-prose); font-size: 19px; line-height: 1.5; margin-top: 4px; }
+.s-req { font-family: var(--font-prose); font-size: 19px; line-height: 1.5; margin-top: 4px; white-space: pre-line; }
 .s-def { font-family: var(--font-prose); font-size: 16px; line-height: 1.55; color: var(--soft); margin-top: 4px; }
 .s-rule { height: 1px; background: var(--hair); margin: 20px 0 16px; }
 .s-verse { font-size: 18px; }
@@ -640,7 +640,11 @@ body {
   padding: 10px 0;
   border-bottom: 1px solid var(--hair);
 }
-.pc-req-text { font-family: var(--font-prose); font-size: 16px; flex: 1; }
+.pc-req-text {
+  font-family: var(--font-prose); font-size: 16px; flex: 1; min-width: 0;
+  white-space: pre-line;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
 .pc-req-tag { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--supplication); }
 .pc-req-add { padding: 0; }
 .pc-req-input {
